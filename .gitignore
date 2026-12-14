@@ -5,6 +5,11 @@ __pycache__/
 # Data exports and raw inputs
 *.csv
 
+#Matlab Validation files
+./matlab validation
+*.mat
+*.m
+
 # Explicit current __pycache__ filenames
 __init__.cpython-310.pyc
 __init__.cpython-37.pyc
