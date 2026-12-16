@@ -55,7 +55,23 @@ The Python mapping uses **zero-based** column indexes: the first CSV column is `
 - **Investment:** mean of six 0–100 items.
 - **Respect, Self-confidence, Perception:** exported directly as 0–100 values.
 
-For reliability analysis, run `python run_reliability_gui.py` and select the items and scoring settings appropriate to your survey. Reliability output supports JSON, CSV, and text export.
+## Survey reliability GUI
+
+Launch the separate reliability tool with:
+
+```powershell
+python run_reliability_gui.py
+```
+
+1. Load a Qualtrics or ordinary CSV, select the survey-item columns, then set response bounds, optional reverse scoring, weights, and split-half assignments.
+2. Choose a score method, missing-data handling, response filters, and—when items have text responses—a JSON label-to-number mapping.
+3. Select **Calculate** to view Cronbach's alpha, inter-item and item-total correlations, split-half statistics, and alpha if an item is deleted. Export the completed calculation as JSON, CSV diagnostics, or a text report.
+
+The **Investment preset** is only for the HRI Investment Scale and its six known investment question IDs. It sets 0–100 bounds and a mean score; use manual selection and configuration for any other questionnaire. **Save configuration** and **Load configuration** store or restore your selected items and settings; a configuration can be loaded only with a CSV that has the same columns in the same order. Use the in-app **?** button for a guide to every control.
+
+### Repeated-response Monte Carlo alpha
+
+If participants have repeated survey responses, open the **Monte Carlo alpha** tab, choose the participant-ID column, and run 100, 1,000, or 10,000 repetitions. Each repetition randomly selects one complete response per participant and calculates Cronbach's alpha on that participant-level sample. The tab shows a histogram with the mean-alpha reference line and reports the empirical alpha distribution, including its mean, standard deviation, percentiles, and binned counts. It does not assume that the distribution is normal. The current item configuration and response filters apply; rows without a participant ID or a complete selected-item response are excluded.
 
 ## Note
 

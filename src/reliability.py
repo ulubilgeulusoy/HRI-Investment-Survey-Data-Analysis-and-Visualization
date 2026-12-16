@@ -2,6 +2,7 @@
 import csv
 import json
 import math
+import random
 
 
 def load_csv(path, metadata='auto'):
@@ -83,6 +84,66 @@ def alpha(matrix):
     if variance <= 0:
         return None
     return k/(k-1) * (1-sum(covariance(c, c) for c in columns)/variance)
+
+
+def monte_carlo_alpha(rows, items, participant_index, iterations, text_map=None):
+    """Resample one complete response per participant and return alpha draws."""
+    if len(items) < 2:
+        raise ValueError('Select at least two items.')
+    if iterations not in (100, 1000, 10000):
+        raise ValueError('Iterations must be 100, 1000, or 10000.')
+    mapping = {str(k).strip().lower(): float(v) for k, v in (text_map or {}).items()}
+    groups = {}
+    excluded = 0
+    for row_number, row in enumerate(rows, 1):
+        participant = row[participant_index].strip()
+        if not participant:
+            excluded += 1
+            continue
+        values = []
+        complete = True
+        for item in items:
+            raw = row[item['index']].strip()
+            if not raw:
+                complete = False
+                break
+            try:
+                value = mapping[raw.lower()] if raw.lower() in mapping else float(raw)
+                if not math.isfinite(value) or not item['minimum'] <= value <= item['maximum']:
+                    raise ValueError()
+            except (ValueError, OverflowError):
+                raise ValueError('Response {}: invalid/out-of-range value {!r} for {}.'
+                                 .format(row_number, raw, item['label']))
+            if item['reverse']:
+                value = item['minimum'] + item['maximum'] - value
+            values.append(value)
+        if complete:
+            groups.setdefault(participant, []).append(values)
+        else:
+            excluded += 1
+    if len(groups) < 3:
+        raise ValueError('At least three participants with complete selected-item responses are required.')
+    draws = []
+    group_rows = list(groups.values())
+    for _ in range(iterations):
+        value = alpha([random.choice(group) for group in group_rows])
+        if value is not None and math.isfinite(value):
+            draws.append(value)
+    if not draws:
+        raise ValueError('Alpha was undefined for every resample. Check whether selected items vary.')
+    ordered = sorted(draws)
+
+    def percentile(percent):
+        position = (len(ordered)-1) * percent
+        low, high = int(position), math.ceil(position)
+        return ordered[low] if low == high else ordered[low] + (ordered[high]-ordered[low]) * (position-low)
+
+    average = mean(draws)
+    return dict(draws=draws, participants=len(groups), eligible_responses=sum(len(group) for group in group_rows),
+                excluded_responses=excluded, iterations=iterations, undefined=iterations-len(draws),
+                mean=average, sd=math.sqrt(sum((value-average)**2 for value in draws) / len(draws)),
+                minimum=ordered[0], maximum=ordered[-1], p025=percentile(.025),
+                median=percentile(.5), p975=percentile(.975))
 
 
 def analyze(rows, items, score='mean', missing='complete', split='odd-even', text_map=None):

@@ -1,0 +1,123 @@
+
+clear
+clc
+close all
+
+%%
+
+% MATLAB can find functions in all subfolders, regardless of which directory you run the script from
+addpath(genpath(fileparts(mfilename('fullpath'))));
+
+%CHANGE THIS "outputDir" DIRECTORY FOR SAVING FIGURES TO DESIRED LOCATION
+outputDir = 'C:\Users\ulubi\Desktop\Software Applications\HRI Investment Survey Data Analysis and Visualization\matlab validation';
+combined_table = readtable("Break_December 14, 2026_12.05.csv");
+
+
+%% Investment Survey
+
+HRI_investment_scale = table2array(combined_table(:, 41:46));
+
+HRI_investment_scale_score = ((HRI_investment_scale(:,1)) + HRI_investment_scale(:,2) + HRI_investment_scale(:,3) + HRI_investment_scale(:,4) ...
+    + HRI_investment_scale(:,5) + HRI_investment_scale(:,6))./6;
+
+
+%% Investment Survey - Cronbach's Alpha
+
+survey_validation = HRI_investment_scale;
+
+[p_surval,tbl_surval,stats_surval] = anova2(survey_validation,1,'off');
+
+cronbach_alpha = 1-cell2mat(tbl_surval(4,4))/cell2mat(tbl_surval(3,4));
+
+round(cronbach_alpha,2)
+
+
+
+%% Investment Survey Validation 4 Different Methods
+
+data_investmentscale = survey_validation; 
+
+% Check if any outliers in the data
+TF1 = isoutlier(data_investmentscale); % There are outliers but we need to double check as 0 does indeed meaningful in this context
+
+
+alpha = cronbachsAlpha(data_investmentscale);
+reliability = splitHalfReliability(data_investmentscale);
+avgCorr = averageInterItemCorrelation(data_investmentscale);
+
+[r1,p1] = corrplot([data_investmentscale(:,1),(HRI_investment_scale_score.*6 - data_investmentscale(:,1))]);
+[r2,p2] = corrplot([data_investmentscale(:,2),(HRI_investment_scale_score.*6 - data_investmentscale(:,2))]);
+[r3,p3] = corrplot([data_investmentscale(:,3),(HRI_investment_scale_score.*6 - data_investmentscale(:,3))]);
+[r4,p4] = corrplot([data_investmentscale(:,4),(HRI_investment_scale_score.*6 - data_investmentscale(:,4))]);
+[r5,p5] = corrplot([data_investmentscale(:,5),(HRI_investment_scale_score.*6 - data_investmentscale(:,5))]);
+[r6,p6] = corrplot([data_investmentscale(:,6),(HRI_investment_scale_score.*6 - data_investmentscale(:,6))]);
+
+
+itemTotalCorr = [r1(2);r2(2);r3(2);r4(2);r5(2);r6(2)];
+itemTotalCorr_p = [p1(2);p2(2);p3(2);p4(2);p5(2);p6(2)];
+
+
+fprintf('Cronbach''s Alpha: %f\n', alpha);
+fprintf('Split-Half Reliability: %f\n', reliability);
+fprintf('Average Inter-Item Correlation: %f\n', avgCorr);
+fprintf('Item-Total Correlations:\n');
+disp(itemTotalCorr);
+disp(itemTotalCorr_p);
+
+%% Double check average-inter item correlation
+% [r,p] = corrplot([data_investmentscale(:,1),data_investmentscale(:,2),data_investmentscale(:,3),data_investmentscale(:,4),...
+%     data_investmentscale(:,5), data_investmentscale(:,6), data_investmentscale(:,7), data_investmentscale(:,8)], TestR ='on', Alpha=0.05);
+
+[r,p] = corrplot([data_investmentscale(:,1),data_investmentscale(:,2),data_investmentscale(:,3),data_investmentscale(:,4),...
+    data_investmentscale(:,5), data_investmentscale(:,6)], TestR ='on', Alpha=0.05);
+
+% Extract the lower triangular part (excluding the diagonal)
+lower_triangle_values = r(tril(true(size(r)), -1));
+
+% Compute the average of lower triangle values
+average_lower_triangle = mean(lower_triangle_values);
+
+% Display the result
+disp(['Average of lower triangle elements: ', num2str(average_lower_triangle)]);
+
+
+%% Monte Carlo Cronbach's alpha
+
+
+
+%% LSL Data for Calculating Objective Investment Score in terms of seconds
+
+filePath = "C:\Users\ulubi\Desktop\Software Applications\HRI-Investment-Physio-Data-Align-Analysis-Visualization\aligned_cleaned_Data\block_101__block_101_aligned_dropout_merged_cleaned.csv";
+
+% Detect import options
+opts = detectImportOptions(filePath);
+
+% Force event markers to be imported as strings
+opts = setvartype(opts, 'XDF_ExperimentMarkers_ch0', 'string');
+
+% Import the table
+participant101_table = readtable(filePath, opts);
+%%
+delta_t = 0.0005; % seconds (data has 2000 HZ sampling rate)
+
+markers = participant101_table.XDF_ExperimentMarkers_ch0;
+
+startIdx = find(markers == "p101_trial_start_t4_option3_15min_4elbows", 1, 'first');
+
+endIdx = find(markers == "p101_trial_end_t4_option3_manual", 1, 'last');
+
+trialData = participant101_table(startIdx:endIdx, :);
+
+
+%%
+teaching_table = sum(trialData(:,28)==1);
+
+visual_table = sum(trialData(:,26)==1);
+
+teaching = teaching_table{1,1}*delta_t;
+
+visual = visual_table{1,1}*delta_t;
+
+investment = teaching + visual
+
+
